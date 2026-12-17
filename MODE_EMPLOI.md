@@ -21,18 +21,18 @@ La page s'ouvre dans le navigateur à l'adresse http://localhost:8501.
 | `gold.db` | La couche GOLD (SQLite), seule source de données, ouverte en **lecture seule** (`mode=ro`) |
 | `.streamlit/config.toml` | Thème clair du tableau de bord |
 | `requirements.txt` | Paquets nécessaires |
-| `captures/` | Captures d'écran des quatre vues |
+| `captures/` | Captures d'écran des quatre onglets |
 
 La base est cherchée à côté de `app_squelette.py`. Pour en utiliser une autre, on définit la variable d'environnement `GOLD_DB` avec son chemin.
 
-## Les filtres (barre latérale)
+## Les filtres (barre latérale) et les onglets
 
 - **Période** (de janvier 2024 à octobre 2026) : elle s'applique aux trois faits, c'est-à-dire aux dates d'admission, de prescription et d'occupation. Novembre 2026 est exclu, car il ne compte que 4 jours de prescriptions et ferait croire à une chute.
 - **Services** : ils s'appliquent aux trois faits (`sk_service`). Les chiffres clés, les graphiques et les taux sont recalculés selon les services choisis.
-- **Vue** : elle permet de passer de la vue d'ensemble aux vues détaillées des admissions, des prescriptions et de l'occupation des lits.
-- Dans la vue Prescriptions, une liste sert à choisir le service dont on classe les 5 libellés les plus prescrits. Dans la vue Occupation, une liste sert à choisir le service dont on affiche la courbe journalière.
+- **Onglets** (en haut de la page, sous les chiffres clés) : Vue d'ensemble, Admissions, Prescriptions et Occupation des lits. Les filtres de la barre latérale s'appliquent à tous les onglets.
+- Dans l'onglet Prescriptions, une liste sert à choisir le service dont on classe les 5 libellés les plus prescrits. Dans l'onglet Occupation des lits, une liste sert à choisir le service dont on affiche la courbe journalière.
 
-## Ce que montre chaque vue
+## Ce que montre chaque onglet
 
 - **Vue d'ensemble** : les 4 chiffres clés, la série mensuelle des admissions et son interprétation, le taux d'occupation mensuel, les jours en surcapacité par service et les prescriptions mensuelles par type.
 - **Admissions** : la série mensuelle, la durée moyenne de séjour par service (séjours terminés uniquement, avec l'effectif n) et les 10 motifs les plus fréquents.

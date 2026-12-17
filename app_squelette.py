@@ -90,6 +90,12 @@ st.markdown(
     .insight {{ background:#e6f4f4; border-left:4px solid {TEAL}; border-radius:8px; padding:.8rem 1rem; color:#1f3b45; margin:.2rem 0 1.3rem; font-size:.95rem; line-height:1.5; }}
     .note {{ color:{MUTED}; font-size:.82rem; margin:-.4rem 0 1rem; }}
     [data-testid="stPlotlyChart"] {{ background:white; border:1px solid #dfe5ec; border-radius:14px; padding:6px 8px 2px; box-shadow:0 4px 16px rgba(20,38,64,.04); }}
+    [data-testid="stTabs"] [role="tablist"] {{ gap:.5rem; border-bottom:1px solid #dfe5ec; margin-bottom:.6rem; }}
+    [data-testid="stTabs"] [role="tab"] {{ background:white; border:1px solid #dfe5ec; border-bottom:none; border-radius:10px 10px 0 0; padding:.55rem 1.15rem; cursor:pointer; }}
+    [data-testid="stTabs"] [role="tab"] p {{ font-size:.95rem; font-weight:600; color:{TEXT}; }}
+    [data-testid="stTabs"] [role="tab"][aria-selected="true"] {{ background:{NAVY}; border-color:{NAVY}; }}
+    [data-testid="stTabs"] [role="tab"][aria-selected="true"] p {{ color:white; }}
+    [data-testid="stTabs"] [data-baseweb="tab-highlight"], [data-testid="stTabs"] [data-baseweb="tab-border"], [data-testid="stTabs"] .react-aria-SelectionIndicator {{ display:none; }}
     .source {{ color:{MUTED}; font-size:.78rem; margin-top:1.2rem; }}
     @media(max-width:900px) {{ .kpi-grid{{grid-template-columns:repeat(2,minmax(0,1fr));}} .periodpill{{display:none;}} }}
     </style>
@@ -139,8 +145,6 @@ with st.sidebar:
                               value=(months_options.min(), months_options.max()),
                               format_func=lambda d: mois_label(d))
     services = st.multiselect("Services", all_services, default=all_services)
-    st.divider()
-    section = st.radio("Vue", ["Vue d'ensemble", "Admissions", "Prescriptions", "Occupation des lits"])
     st.divider()
     st.caption("Novembre 2026 (4 jours de prescriptions seulement) est exclu pour ne pas créer de fausse chute.")
 
@@ -215,8 +219,11 @@ def month_axis(fig, months):
     return fig
 
 
+_chart_counter = iter(range(1000))
+
+
 def show(fig, where=st):
-    where.plotly_chart(fig, theme=None, config=PLOT_CONFIG)
+    where.plotly_chart(fig, theme=None, config=PLOT_CONFIG, key=f"chart_{next(_chart_counter)}")
 
 
 def monthly(df, value, by=None):
@@ -297,7 +304,10 @@ def fig_surcapacite(height=400):
 # ---------------------------------------------------------------------------
 # Vues
 # ---------------------------------------------------------------------------
-if section == "Vue d'ensemble":
+tab_overview, tab_adm, tab_pre, tab_occ = st.tabs(
+    ["Vue d'ensemble", "Admissions", "Prescriptions", "Occupation des lits"])
+
+with tab_overview:
     fig, trend = fig_admissions_trend(420)
     show(fig)
 
@@ -323,7 +333,7 @@ if section == "Vue d'ensemble":
     show(fig_surcapacite(400), c2)
     show(fig_prescriptions_by_type(400))
 
-elif section == "Admissions":
+with tab_adm:
     fig, _ = fig_admissions_trend(400)
     show(fig)
     c1, c2 = st.columns(2, gap="medium")
@@ -351,9 +361,9 @@ elif section == "Admissions":
     fig.update_yaxes(showgrid=False, automargin=True)
     show(fig, c2)
 
-elif section == "Prescriptions":
+with tab_pre:
     show(fig_prescriptions_by_type(420))
-    service_choice = st.selectbox("Service pour le classement des libellés", services)
+    service_choice = st.selectbox("Service pour le classement des libellés", services, key="sel_libelles")
     top = (pre[pre.nom_service == service_choice].groupby("libelle_prescription", as_index=False).nb_prescriptions.sum()
            .nlargest(5, "nb_prescriptions").sort_values("nb_prescriptions"))
     fig = go.Figure(go.Bar(x=top.nb_prescriptions, y=top.libelle_prescription, orientation="h", marker_color=CORAL,
@@ -366,7 +376,7 @@ elif section == "Prescriptions":
     fig.update_yaxes(showgrid=False, automargin=True)
     show(fig)
 
-else:
+with tab_occ:
     fig, _ = fig_occupation_trend(400)
     show(fig)
 
@@ -384,7 +394,7 @@ else:
 
     c1, c2 = st.columns([1, 1.6], gap="medium")
     show(fig_surcapacite(420), c1)
-    daily_service = c2.selectbox("Service pour la courbe journalière", services)
+    daily_service = c2.selectbox("Service pour la courbe journalière", services, key="sel_journalier")
     daily = occupation[(occupation.nom_service == daily_service) & occupation.month.between(start, end)].copy()
     daily["taux"] = 100 * daily.lits_occupes / daily.lits_installes
     days = pd.date_range(start, end + pd.offsets.MonthEnd(0), freq="D")
